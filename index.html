@@ -446,10 +446,50 @@ footer p{margin-top:10px}
 <script>
 /* ================= SCHOVELS BATTLE — логика ================= */
 const $ = id => document.getElementById(id);
+// Вставь URL и anon key своего проекта Supabase после его создания.
+const SUPABASE_URL = 'ВСТАВЬ_SUPABASE_PROJECT_URL';
+const SUPABASE_ANON_KEY = 'ВСТАВЬ_SUPABASE_ANON_KEY';
+const CLOUD_KEYS = ['players','matches','lobby','wheel'];
+let cloudReady = false, cloudUpdatedAt = null, cloudBusy = false;
+const cloudConfigured = () => SUPABASE_URL.startsWith('https://') && !SUPABASE_ANON_KEY.startsWith('ВСТАВЬ_');
 const DB = {
   get(k, d){ try{ const v = localStorage.getItem('sb_'+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
-  set(k, v){ localStorage.setItem('sb_'+k, JSON.stringify(v)); }
+  set(k, v){
+    localStorage.setItem('sb_'+k, JSON.stringify(v));
+    if(cloudReady && CLOUD_KEYS.includes(k)) pushCloud();
+  }
 };
+function cloudHeaders(extra={}){ return {'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json',...extra}; }
+function readLocalCloudState(){ const data={}; CLOUD_KEYS.forEach(k=>{ data[k]=DB.get(k, k==='users'?{}:k==='lobby'?{a:[null,null,null,null,null],b:[null,null,null,null,null]}:k==='wheel'?['Mirage','Dust2','Inferno','Anubis','Nuke']:[]); }); return data; }
+async function fetchCloud(){
+  const r=await fetch(SUPABASE_URL+'/rest/v1/site_state?id=eq.main&select=data,updated_at',{headers:cloudHeaders()});
+  if(!r.ok) throw new Error('Supabase read: '+r.status);
+  return (await r.json())[0] || null;
+}
+async function pushCloud(){
+  if(!cloudConfigured() || !cloudReady || cloudBusy) return;
+  cloudBusy=true;
+  try{
+    const r=await fetch(SUPABASE_URL+'/rest/v1/site_state?on_conflict=id',{method:'POST',headers:cloudHeaders({'Prefer':'resolution=merge-duplicates,return=representation'}),body:JSON.stringify({id:'main',data:readLocalCloudState(),updated_at:new Date().toISOString()})});
+    if(!r.ok) throw new Error('Supabase write: '+r.status);
+    const rows=await r.json(); if(rows[0]) cloudUpdatedAt=rows[0].updated_at;
+  }catch(e){ console.warn(e); }finally{ cloudBusy=false; }
+}
+function redrawSite(){ renderAuth(); renderBoard(); renderMatches(); renderLobby(); renderAdminPlayers(); renderAdminMatches(); renderMatchPlayerChecks(); refreshCaptains(); drawWheel(); }
+async function initCloud(){
+  if(!cloudConfigured()){ console.warn('Supabase не настроен: сайт пока использует локальное хранилище.'); return; }
+  try{
+    const row=await fetchCloud();
+    if(row && row.data){ CLOUD_KEYS.forEach(k=>{ if(Object.prototype.hasOwnProperty.call(row.data,k)) localStorage.setItem('sb_'+k,JSON.stringify(row.data[k])); }); cloudUpdatedAt=row.updated_at; }
+    cloudReady=true;
+    if(!row) await pushCloud();
+    redrawSite();
+    setInterval(async()=>{
+      if(cloudBusy) return;
+      try{ const latest=await fetchCloud(); if(latest && latest.updated_at!==cloudUpdatedAt && latest.data){ CLOUD_KEYS.forEach(k=>{ if(Object.prototype.hasOwnProperty.call(latest.data,k)) localStorage.setItem('sb_'+k,JSON.stringify(latest.data[k])); }); cloudUpdatedAt=latest.updated_at; players=DB.get('players',[]); matches=DB.get('matches',[]); lobby=DB.get('lobby',lobby); wheelOpts=DB.get('wheel',wheelOpts); redrawSite(); } }catch(e){ console.warn(e); }
+    },5000);
+  }catch(e){ console.error(e); alert('Не удалось подключиться к Supabase. Проверь URL, anon key и SQL-настройки.'); }
+}
 const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let players = DB.get('players', []);
@@ -640,7 +680,7 @@ $('lobbyRandom').onclick=()=>{
 };
 
 /* ================= колесо фортуны ================= */
-const wheelOpts = DB.get('wheel', ['Mirage','Dust2','Inferno','Anubis','Nuke']);
+let wheelOpts = DB.get('wheel', ['Mirage','Dust2','Inferno','Anubis','Nuke']);
 $('wheelInput').value = wheelOpts.join('\n');
 let wheelAngle = 0, spinning = false;
 function drawWheel(){
@@ -864,6 +904,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ document.querySel
 
 /* старт */
 renderAuth(); renderBoard(); renderMatches(); renderLobby(); drawWheel(); refreshCaptains();
+initCloud();
 </script>
 </body>
 </html>
