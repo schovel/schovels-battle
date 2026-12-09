@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCHOVELS BATTLE — ивент-лига щовелей</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07070f; --bg2:#0d0d1a; --card:#12122200;
+  --cs:#ff7a18; --dota:#e8443a; --violet:#8b5cf6;
+  --gold:#ffd166; --txt:#e8e8f2; --dim:#9a9ab0;
+  --line:rgba(255,255,255,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:'Manrope',sans-serif;overflow-x:hidden}
+h1,h2,h3,.disp{font-family:'Unbounded',sans-serif}
+a{color:inherit}
+button{font-family:inherit;cursor:pointer}
+::selection{background:var(--violet);color:#fff}
+
+/* фоновые пятна */
+.blob{position:fixed;border-radius:50%;filter:blur(120px);opacity:.35;pointer-events:none;z-index:0}
+.blob.b1{width:520px;height:520px;background:var(--cs);top:-160px;left:-120px;animation:fl1 14s ease-in-out infinite alternate}
+.blob.b2{width:560px;height:560px;background:var(--dota);bottom:-200px;right:-140px;animation:fl2 17s ease-in-out infinite alternate}
+.blob.b3{width:420px;height:420px;background:var(--violet);top:38%;left:55%;opacity:.22;animation:fl1 20s ease-in-out infinite alternate-reverse}
+@keyframes fl1{to{transform:translate(70px,50px) scale(1.15)}}
+@keyframes fl2{to{transform:translate(-60px,-70px) scale(1.1)}}
+.noise{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E")}
+main,header,footer{position:relative;z-index:2}
+
+/* шапка */
+header{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:14px 28px;background:linear-gradient(180deg,rgba(7,7,15,.92),rgba(7,7,15,.55) 70%,transparent);backdrop-filter:blur(8px)}
+.logo{font-family:'Unbounded';font-weight:900;font-size:17px;letter-spacing:1px;background:linear-gradient(90deg,var(--cs),var(--gold),var(--dota));-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo span{color:var(--txt);-webkit-text-fill-color:var(--txt)}
+nav{display:flex;gap:22px}
+nav a{text-decoration:none;font-weight:800;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);transition:.2s}
+nav a:hover{color:#fff;text-shadow:0 0 14px var(--violet)}
+.auth-mini{display:flex;gap:10px;align-items:center}
+.linkish{background:none;border:none;color:var(--dim);font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;transition:.2s}
+.linkish:hover{color:#fff}
+.chip-user{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800}
+.chip-user img,.chip-user svg{width:26px;height:26px;border-radius:50%}
+.admin-btn{background:linear-gradient(90deg,var(--violet),#6d28d9);border:none;color:#fff;font-weight:800;font-size:12px;letter-spacing:1px;padding:8px 14px;border-radius:10px;text-transform:uppercase}
+
+/* герой */
+.hero{min-height:92vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:120px 20px 60px;position:relative}
+.kicker{font-size:13px;letter-spacing:6px;text-transform:uppercase;color:var(--dim);font-weight:800;margin-bottom:18px}
+.hero h1{font-size:clamp(38px,8.5vw,110px);font-weight:900;line-height:.95;background:linear-gradient(100deg,var(--cs) 10%,var(--gold) 45%,var(--dota) 90%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(255,122,24,.25))}
+.hero .sub{margin-top:22px;max-width:640px;color:var(--dim);font-size:17px;line-height:1.6}
+.hero .sub b{color:var(--txt)}
+.hero-btns{display:flex;gap:16px;margin-top:38px;flex-wrap:wrap;justify-content:center}
+.btn{border:none;border-radius:14px;padding:16px 30px;font-family:'Unbounded';font-weight:700;font-size:14px;letter-spacing:1px;text-transform:uppercase;text-decoration:none;display:inline-flex;align-items:center;gap:10px;transition:transform .15s, box-shadow .2s}
+.btn:hover{transform:translateY(-3px)}
+.btn-dc{background:linear-gradient(90deg,#5865F2,#404Edd);color:#fff;box-shadow:0 8px 30px rgba(88,101,242,.4)}
+.btn-ghost{background:rgba(255,255,255,.06);color:var(--txt);border:1px solid var(--line)}
+.btn-orange{background:linear-gradient(90deg,var(--cs),#ff9d3f);color:#1a0e00;box-shadow:0 8px 30px rgba(255,122,24,.35)}
+.btn-red{background:linear-gradient(90deg,var(--dota),#ff6b5e);color:#fff;box-shadow:0 8px 30px rgba(232,68,58,.35)}
+.scroll-hint{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);color:var(--dim);font-size:24px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,8px)}}
+
+section{padding:80px 20px;max-width:1180px;margin:0 auto}
+.sec-head{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:34px}
+.sec-head h2{font-size:clamp(24px,4vw,42px);font-weight:900}
+.sec-head h2 em{font-style:normal;background:linear-gradient(90deg,var(--cs),var(--dota));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sec-head p{color:var(--dim);margin-top:6px}
+
+/* табы-игры */
+.tabs{display:inline-flex;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.tabs button{border:none;background:transparent;color:var(--dim);font-weight:800;font-size:12px;letter-spacing:1px;text-transform:uppercase;padding:9px 18px;border-radius:9px;transition:.2s}
+.tabs button.on{background:linear-gradient(90deg,var(--cs),var(--dota));color:#fff}
+
+/* матчи */
+.matches-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:22px}
+.match-card{background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:.25s;position:relative}
+.match-card:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.2);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.match-art{height:150px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.match-art.cs{background:radial-gradient(circle at 30% 20%,rgba(255,122,24,.5),transparent 60%),linear-gradient(140deg,#2a1503,#120b04)}
+.match-art.dota{background:radial-gradient(circle at 70% 25%,rgba(232,68,58,.5),transparent 60%),linear-gradient(140deg,#2a0b0b,#120507)}
+.match-art .vs{font-family:'Unbounded';font-weight:900;font-size:44px;color:rgba(255,255,255,.9);text-shadow:0 0 30px rgba(0,0,0,.6)}
+.match-art .game-tag{position:absolute;top:12px;left:12px;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;padding:5px 11px;border-radius:20px;background:rgba(0,0,0,.55);border:1px solid var(--line)}
+.match-art .shots-tag{position:absolute;top:12px;right:12px;font-size:11px;font-weight:800;padding:5px 11px;border-radius:20px;background:rgba(0,0,0,.55);border:1px solid var(--line)}
+.match-body{padding:18px}
+.match-title{font-family:'Unbounded';font-weight:700;font-size:16px}
+.match-score{font-family:'Unbounded';font-weight:900;font-size:30px;margin:10px 0 4px;background:linear-gradient(90deg,var(--gold),var(--cs));-webkit-background-clip:text;background-clip:text;color:transparent}
+.match-date{color:var(--dim);font-size:13px}
+.match-players{display:flex;margin-top:14px;flex-wrap:wrap}
+.pav{width:34px;height:34px;border-radius:50%;border:2px solid var(--bg);margin-left:-9px;object-fit:cover;background:#222}
+.pav:first-child{margin-left:0}
+.match-link{display:inline-block;margin-top:14px;font-size:13px;font-weight:800;color:var(--gold);text-decoration:none}
+.match-link:hover{text-decoration:underline}
+.match-del{position:absolute;bottom:14px;right:14px;background:none;border:none;color:var(--dim);font-size:16px}
+.match-del:hover{color:var(--dota)}
+.empty{border:1px dashed var(--line);border-radius:18px;padding:60px 30px;text-align:center;color:var(--dim);grid-column:1/-1}
+
+/* лидерборд */
+.board{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:52px 52px 1fr 220px 120px;align-items:center;gap:14px;background:linear-gradient(90deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:14px;padding:12px 18px;transition:.2s}
+.row:hover{border-color:rgba(255,255,255,.22);transform:translateX(4px)}
+.row.top1{border-color:rgba(255,209,102,.5);background:linear-gradient(90deg,rgba(255,209,102,.1),transparent)}
+.row.top2{border-color:rgba(200,200,220,.35)}
+.row.top3{border-color:rgba(255,122,24,.35)}
+.place{font-family:'Unbounded';font-weight:900;font-size:20px;color:var(--dim);text-align:center}
+.row.top1 .place{color:var(--gold)}
+.row.top2 .place{color:#cfd2e0}
+.row.top3 .place{color:#e8965a}
+.row img{width:46px;height:46px;border-radius:50%;object-fit:cover}
+.b-nick{font-weight:800;font-size:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.b-nick a{text-decoration:none}
+.b-nick a:hover{color:var(--gold)}
+.gbadge{font-size:10px;font-weight:800;letter-spacing:1px;padding:3px 8px;border-radius:12px;text-transform:uppercase}
+.gbadge.d{background:rgba(232,68,58,.18);color:#ff8d84;border:1px solid rgba(232,68,58,.4)}
+.gbadge.c{background:rgba(255,122,24,.16);color:#ffb26b;border:1px solid rgba(255,122,24,.4)}
+.rank-tag{font-size:11px;color:var(--dim);font-weight:600}
+.pts-bar{height:8px;background:rgba(255,255,255,.07);border-radius:6px;overflow:hidden}
+.pts-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--dota),var(--gold))}
+.pts-num{font-family:'Unbounded';font-weight:900;font-size:18px;text-align:right}
+.pts-num small{font-size:11px;color:var(--dim);font-family:'Manrope';display:block;font-weight:600}
+
+/* инструменты */
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:22px}
+.tool-card{background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:20px;padding:28px}
+.tool-card h3{font-size:19px;margin-bottom:8px}
+.tool-card p{color:var(--dim);font-size:14px;line-height:1.55;margin-bottom:18px}
+
+/* лобби */
+.lobby{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:stretch}
+.team-col{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:16px;padding:16px}
+.team-col h4{font-family:'Unbounded';font-size:13px;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;text-align:center}
+.team-col.a h4{color:var(--cs)}.team-col.b h4{color:var(--dota)}
+.slot{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.15);border-radius:12px;padding:9px 12px;margin-bottom:9px;cursor:pointer;transition:.15s;min-height:52px}
+.slot:hover{border-color:var(--violet);background:rgba(139,92,246,.1)}
+.slot img{width:32px;height:32px;border-radius:50%;object-fit:cover}
+.slot .cap-star{font-size:12px;color:var(--gold)}
+.slot .remove{margin-left:auto;background:none;border:none;color:var(--dim);font-size:15px}
+.slot .remove:hover{color:var(--dota)}
+.vs-mid{display:flex;align-items:center;justify-content:center;font-family:'Unbounded';font-weight:900;font-size:30px;color:var(--dim)}
+.lobby-btns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.sm-btn{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);border-radius:10px;padding:9px 16px;font-weight:800;font-size:12px;letter-spacing:.5px;transition:.15s}
+.sm-btn:hover{border-color:var(--violet)}
+.sm-btn.primary{background:linear-gradient(90deg,var(--violet),#6d28d9);border:none}
+.sm-btn.danger:hover{border-color:var(--dota);color:#ff8d84}
+
+/* колесо */
+.wheel-wrap{display:flex;gap:30px;flex-wrap:wrap;align-items:flex-start}
+.wheel-box{position:relative;width:min(420px,90vw);height:min(420px,90vw)}
+.wheel-box canvas{width:100%;height:100%}
+.needle{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:24px solid var(--gold);filter:drop-shadow(0 2px 6px rgba(0,0,0,.6));z-index:3}
+.wheel-hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2b2b44,#0c0c18);border:3px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-family:'Unbounded';font-weight:900;font-size:11px;color:var(--gold);z-index:2;text-align:center;line-height:1.2}
+textarea,input[type=text],input[type=password],input[type=number],input[type=date],input[type=url],select{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:11px 14px;font-family:inherit;font-size:14px;width:100%;outline:none;transition:.15s}
+textarea:focus,input:focus,select:focus{border-color:var(--violet)}
+label{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--dim);display:block;margin:14px 0 6px}
+.field{margin-bottom:4px}
+
+/* драфт */
+.draft{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.draft-team{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:16px;padding:16px;min-height:280px}
+.draft-team.active{border-color:var(--gold);box-shadow:0 0 30px rgba(255,209,102,.15)}
+.draft-team h4{font-family:'Unbounded';font-size:13px;text-transform:uppercase;letter-spacing:2px;margin-bottom:10px}
+.dpair{display:inline-flex;align-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:8px 14px;margin:6px;cursor:pointer;transition:.15s}
+.dpair:hover{border-color:var(--gold);transform:scale(1.03)}
+.dpair img{width:38px;height:38px;border-radius:50%;margin-left:-10px;border:2px solid var(--bg);object-fit:cover}
+.dpair img:first-child{margin-left:0}
+.dpair .avg{font-size:11px;color:var(--dim);margin-left:10px;font-weight:800}
+.pair-pool{margin:18px 0;text-align:center}
+.draft-roster{display:flex;flex-direction:column;gap:8px}
+.draft-roster .slot{cursor:default}
+
+/* модалки */
+.overlay{position:fixed;inset:0;background:rgba(4,4,10,.82);backdrop-filter:blur(6px);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.overlay.open{display:flex}
+.modal{background:linear-gradient(160deg,#161628,#0d0d1a);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:30px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;position:relative;animation:pop .25s ease}
+.modal.wide{max-width:760px}
+@keyframes pop{from{transform:scale(.94);opacity:0}}
+.modal h3{font-size:20px;margin-bottom:4px}
+.modal .x{position:absolute;top:16px;right:18px;background:none;border:none;color:var(--dim);font-size:22px}
+.modal .x:hover{color:#fff}
+.modal-tabs{display:flex;gap:6px;margin:16px 0 8px}
+.modal-tabs button{flex:1;border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:10px;padding:10px;font-weight:800;font-size:13px}
+.modal-tabs button.on{background:linear-gradient(90deg,var(--cs),var(--dota));color:#fff;border:none}
+.btn-full{width:100%;margin-top:18px;justify-content:center}
+.form-msg{font-size:13px;margin-top:12px;min-height:18px}
+.form-msg.err{color:#ff8d84}.form-msg.ok{color:#8ef0a5}
+
+/* админка */
+.adm-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.adm-tabs button{border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:10px;padding:10px 18px;font-weight:800;font-size:13px}
+.adm-tabs button.on{background:linear-gradient(90deg,var(--violet),#6d28d9);color:#fff;border:none}
+.plist{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.pl-item{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 14px;flex-wrap:wrap}
+.pl-item img{width:38px;height:38px;border-radius:50%;object-fit:cover}
+.pl-item .nm{font-weight:800;flex:1;min-width:120px}
+.pl-item input[type=number]{width:84px;padding:7px 10px}
+.pl-item .games{display:flex;gap:6px}
+.gtoggle{border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:8px;padding:5px 10px;font-size:11px;font-weight:800}
+.gtoggle.on.d{background:rgba(232,68,58,.25);color:#ff8d84;border-color:var(--dota)}
+.gtoggle.on.c{background:rgba(255,122,24,.22);color:#ffb26b;border-color:var(--cs)}
+.icon-btn{background:none;border:none;font-size:17px;color:var(--dim)}
+.icon-btn:hover{color:var(--dota)}
+.check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}
+.check-item{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:7px 10px;cursor:pointer;font-size:13px;font-weight:700}
+.check-item img{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.check-item.sel{border-color:var(--gold);background:rgba(255,209,102,.08)}
+.shot-previews{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.shot-previews .sp{position:relative}
+.shot-previews img{width:90px;height:60px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.shot-previews .sp button{position:absolute;top:-6px;right:-6px;background:var(--dota);color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:12px;line-height:1}
+.mlist{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.m-item{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 14px;flex-wrap:wrap}
+.m-item .t{font-weight:800;flex:1;min-width:140px}
+.m-item .s{font-family:'Unbounded';font-weight:700;color:var(--gold)}
+.m-item .d{color:var(--dim);font-size:12px}
+
+/* лайтбокс */
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:200;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:30px}
+.lightbox.open{display:flex}
+.lightbox img{max-width:92vw;max-height:82vh;border-radius:12px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.lightbox .lb-nav{display:flex;gap:12px}
+footer{border-top:1px solid var(--line);padding:40px 20px;text-align:center;color:var(--dim);font-size:13px}
+footer .logo{font-size:15px}
+footer p{margin-top:10px}
+
+.result-banner{font-family:'Unbounded';font-weight:900;font-size:26px;text-align:center;background:linear-gradient(90deg,var(--gold),var(--cs));-webkit-background-clip:text;background-clip:text;color:transparent;margin:14px 0}
+@media(max-width:760px){
+  nav{display:none}
+  .row{grid-template-columns:40px 44px 1fr 90px;gap:10px}
+  .pts-bar{display:none}
+  .lobby{grid-template-columns:1fr}
+  .vs-mid{padding:6px}
+  .draft{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="noise"></div>
+
+<header>
+  <div class="logo">SCHOVELS<span> BATTLE</span></div>
+  <nav>
+    <a href="#matches">Матчи</a>
+    <a href="#board">Лидерборд</a>
+    <a href="#tools">Инструменты</a>
+    <a href="https://discord.gg/PVaEhUp8wz" target="_blank">Discord</a>
+  </nav>
+  <div class="auth-mini" id="authMini"></div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="kicker">ивент-лига сервера «Щовели»</div>
+    <h1>SCHOVELS<br>BATTLE</h1>
+    <p class="sub">5 на 5. <b>CS2</b> и <b>Dota 2</b>. Отдельные рейтинги CS2 и Dota 2. Очки за скилл выдаёт только админ — <b>100 баллов</b> может иметь лишь тот, кто моггает всех и всегда выигрывает.</p>
+    <div class="hero-btns">
+      <a class="btn btn-dc" href="https://discord.gg/PVaEhUp8wz" target="_blank">Войти в Discord</a>
+      <a class="btn btn-orange" href="#board">Лидерборд</a>
+      <a class="btn btn-ghost" href="#matches">Архив матчей</a>
+    </div>
+    <div class="scroll-hint">▾</div>
+  </div>
+
+  <section id="matches">
+    <div class="sec-head">
+      <div><h2>Архив <em>матчей</em></h2><p>Скрины каток, счёт и ссылки — всё в одном месте</p></div>
+      <div class="tabs" id="matchTabs">
+        <button class="on" data-g="all">Все</button>
+        <button data-g="dota">Dota 2</button>
+        <button data-g="cs">CS2</button>
+      </div>
+    </div>
+    <div class="matches-grid" id="matchesGrid"></div>
+  </section>
+
+  <section id="board">
+    <div class="sec-head">
+      <div><h2>Лидер<em>борд</em></h2><p>Отдельные рейтинги CS2 и Dota 2. Потолок — 100 баллов в каждой игре.</p></div>
+      <div class="tabs" id="boardTabs">
+        <button class="on" data-g="all">Все</button>
+        <button data-g="dota">Dota 2</button>
+        <button data-g="cs">CS2</button>
+      </div>
+    </div>
+    <div class="board" id="boardList"></div>
+  </section>
+
+  <section id="tools">
+    <div class="sec-head">
+      <div><h2>Инструменты <em>команд</em></h2><p>Лобби 5×5, колесо фортуны и балансный драфт капитанов</p></div>
+    </div>
+
+    <div class="tools-grid" style="margin-bottom:22px">
+      <div class="tool-card" style="grid-column:1/-1">
+        <h3>🎛 Демка-лобби 5×5</h3>
+        <p>Рассадка перед каткой: кликай по ячейке и выбирай игрока с лидерборда. Первые слоты — капитаны.</p>
+        <div class="lobby">
+          <div class="team-col a"><h4>Команда A</h4><div id="teamA"></div></div>
+          <div class="vs-mid">VS</div>
+          <div class="team-col b"><h4>Команда B</h4><div id="teamB"></div></div>
+        </div>
+        <div class="lobby-btns">
+          <button class="sm-btn primary" id="lobbyRandom">🎲 Случайная рассадка</button>
+          <button class="sm-btn danger" id="lobbyClear">Очистить</button>
+          <span id="lobbyStatus" style="color:var(--dim);font-size:13px;align-self:center"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tools-grid">
+      <div class="tool-card">
+        <h3>🎡 Колесо фортуны</h3>
+        <p>До 10 вариантов — карты, режимы, наказания. Крути и не ной.</p>
+        <label>Варианты (каждый с новой строки, макс. 10)</label>
+        <textarea id="wheelInput" rows="5" placeholder="Mirage&#10;Dust2&#10;Inferno&#10;Anubis&#10;Nuke"></textarea>
+        <div style="display:flex;gap:10px;margin-top:14px">
+          <button class="sm-btn" id="wheelUpdate">Обновить колесо</button>
+          <button class="sm-btn primary" id="wheelSpin">🎡 Крутить</button>
+        </div>
+        <div class="wheel-wrap" style="justify-content:center;margin-top:18px">
+          <div class="wheel-box">
+            <div class="needle"></div>
+            <canvas id="wheelCanvas" width="640" height="640"></canvas>
+            <div class="wheel-hub">SB</div>
+          </div>
+        </div>
+        <div class="result-banner" id="wheelResult" style="display:none"></div>
+      </div>
+
+      <div class="tool-card">
+        <h3>⚖️ Балансный драфт</h3>
+        <p>Выбери двух капитанов. Система сама соберёт пары игроков с близким скиллом — капитаны по очереди забирают по паре.</p>
+        <label>Капитан A</label>
+        <select id="capA"></select>
+        <label>Капитан B</label>
+        <select id="capB"></select>
+        <button class="sm-btn primary btn-full" style="margin-top:16px" id="draftStart">Собрать пары</button>
+        <div id="draftArea" style="margin-top:18px"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="logo">SCHOVELS<span> BATTLE</span></div>
+  <p>ивент сервера «Щовели» · <a href="https://discord.gg/PVaEhUp8wz" target="_blank" style="color:var(--gold);text-decoration:none;font-weight:800">discord.gg/PVaEhUp8wz</a></p>
+</footer>
+
+<!-- авторизация -->
+<div class="overlay" id="authOverlay">
+  <div class="modal">
+    <button class="x" data-close="authOverlay">✕</button>
+    <h3>Аккаунт</h3>
+    <div class="modal-tabs">
+      <button class="on" id="tabLogin">Вход</button>
+      <button id="tabReg">Регистрация</button>
+    </div>
+    <div id="loginForm">
+      <label>Почта администратора или ник игрока</label><input type="text" id="liNick" placeholder="Email или ник">
+      <label>Пароль</label><input type="password" id="liPass" placeholder="••••••••">
+      <button class="btn btn-orange btn-full" id="doLogin">Войти</button>
+      <div class="form-msg" id="loginMsg"></div>
+    </div>
+    <div id="regForm" style="display:none">
+      <label>Ник</label><input type="text" id="rgNick" placeholder="Придумай ник">
+      <label>Пароль</label><input type="password" id="rgPass" placeholder="Минимум 4 символа">
+      <button class="btn btn-red btn-full" id="doReg">Зарегистрироваться</button>
+      <div class="form-msg" id="regMsg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- выбор игрока (слот лобби) -->
+<div class="overlay" id="pickOverlay">
+  <div class="modal">
+    <button class="x" data-close="pickOverlay">✕</button>
+    <h3>Кого ставим?</h3>
+    <div class="plist" id="pickList" style="max-height:50vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- админка -->
+<div class="overlay" id="adminOverlay">
+  <div class="modal wide">
+    <button class="x" data-close="adminOverlay">✕</button>
+    <h3>⚙️ Панель админа</h3>
+    <div class="adm-tabs">
+      <button class="on" data-t="players">Игроки</button>
+      <button data-t="matches">Матчи</button>
+      <button data-t="settings">Настройки</button>
+    </div>
+    <div id="admPlayers">
+      <label>Добавить игрока по ссылке Steam</label>
+      <input type="url" id="steamUrl" placeholder="https://steamcommunity.com/id/... или /profiles/...">
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+        <button class="sm-btn primary" id="fetchSteam">🔍 Подтянуть из Steam</button>
+      </div>
+      <label>Ник</label><input type="text" id="pNick" placeholder="Подтянется автоматически">
+      <label>Аватарка (URL, подтянется автоматически)</label><input type="url" id="pAvatar" placeholder="https://...jpg">
+      <label>Баллы CS2 (0–100)</label><input type="number" id="pCsPoints" min="0" max="100" value="30">
+      <label>Баллы Dota 2 (0–100)</label><input type="number" id="pDotaPoints" min="0" max="100" value="30">
+      <label>Игры</label>
+      <div style="display:flex;gap:8px">
+        <button class="gtoggle d" id="gDota">Dota 2</button>
+        <button class="gtoggle c" id="gCs">CS2</button>
+      </div>
+      <button class="btn btn-orange btn-full" id="addPlayer">Добавить в лидерборд</button>
+      <div class="form-msg" id="playerMsg"></div>
+      <div class="plist" id="adminPlayerList"></div>
+    </div>
+    <div id="admMatches" style="display:none">
+      <label>Игра</label>
+      <select id="mGame"><option value="cs">CS2</option><option value="dota">Dota 2</option></select>
+      <label>Название матча</label><input type="text" id="mTitle" placeholder="Schovels Battle #3 — финал">
+      <label>Дата</label><input type="date" id="mDate">
+      <label>Счёт (например 13:9 или 2:1)</label><input type="text" id="mScore" placeholder="13:9">
+      <label>Ссылка на матч (dotabuff, HLTV, и т.п.)</label><input type="url" id="mLink" placeholder="https://...">
+      <label>Кто играл</label>
+      <div class="check-grid" id="mPlayers"></div>
+      <label>Скрины катки</label>
+      <input type="file" id="mShots" accept="image/*" multiple style="padding:9px">
+      <div class="shot-previews" id="shotPreviews"></div>
+      <button class="btn btn-red btn-full" id="addMatch">Добавить матч</button>
+      <div class="form-msg" id="matchMsg"></div>
+      <div class="mlist" id="adminMatchList"></div>
+    </div>
+    <div id="admSettings" style="display:none">
+      <label>Steam Web API Key (для авто-подтягивания ника и аватарки)</label>
+      <input type="text" id="steamKey" placeholder="получить: steamcommunity.com/dev/apikey">
+      <button class="btn btn-ghost btn-full" id="saveSettings">Сохранить</button>
+      <div class="form-msg" id="setMsg"></div>
+      <p style="color:var(--dim);font-size:13px;margin-top:14px;line-height:1.6">Без ключа сайт попробует подтянуть данные через публичный прокси; если не выйдет — ник и аватарку можно вписать руками. Ключ хранится только в браузере админа.</p>
+    </div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <img id="lbImg" src="" alt="">
+  <div class="lb-nav">
+    <button class="sm-btn" id="lbPrev">← Назад</button>
+    <button class="sm-btn" id="lbClose">Закрыть</button>
+    <button class="sm-btn" id="lbNext">Дальше →</button>
+  </div>
+</div>
+
+
+<script>
+/* ================= SCHOVELS BATTLE — логика ================= */
+const $ = id => document.getElementById(id);
+// Вставь URL и anon key своего проекта Supabase после его создания.
+const SUPABASE_URL = 'https://qnlrdrjjtevyvvglxjhc.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_bZriuOY0Xx5E8BTJqkQF4w_s5koxLjz';
+const CLOUD_KEYS = ['players','matches','lobby','wheel'];
+let cloudReady = false, cloudUpdatedAt = null, cloudBusy = false;
+let cloudAccessToken = localStorage.getItem('sb_access_token') || null;
+let cloudRefreshToken = localStorage.getItem('sb_refresh_token') || null;
+const cloudConfigured = () => SUPABASE_URL.startsWith('https://') && !SUPABASE_ANON_KEY.startsWith('ВСТАВЬ_');
+const DB = {
+  get(k, d){ try{ const v = localStorage.getItem('sb_'+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){
+    localStorage.setItem('sb_'+k, JSON.stringify(v));
+    if(cloudReady && CLOUD_KEYS.includes(k)) pushCloud();
+  }
+};
+function cloudHeaders(extra={}){ return {'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+(cloudAccessToken||SUPABASE_ANON_KEY),'Content-Type':'application/json',...extra}; }
+async function adminSignIn(email,password){
+  const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+  const j=await r.json(); if(!r.ok) throw new Error(j.msg||j.message||j.error_description||'Не удалось войти в Supabase');
+  cloudAccessToken=j.access_token; cloudRefreshToken=j.refresh_token;
+  localStorage.setItem('sb_access_token',cloudAccessToken); localStorage.setItem('sb_refresh_token',cloudRefreshToken);
+  return j.user;
+}
+async function restoreAdminSession(){
+  if(!cloudRefreshToken) return false;
+  try{ const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:cloudRefreshToken})}); const j=await r.json(); if(!r.ok) throw new Error('refresh failed'); cloudAccessToken=j.access_token; cloudRefreshToken=j.refresh_token; localStorage.setItem('sb_access_token',cloudAccessToken); localStorage.setItem('sb_refresh_token',cloudRefreshToken); return true; }catch(e){ cloudAccessToken=null; cloudRefreshToken=null; localStorage.removeItem('sb_access_token'); localStorage.removeItem('sb_refresh_token'); return false; }
+}
+function adminSignOut(){ cloudAccessToken=null; cloudRefreshToken=null; localStorage.removeItem('sb_access_token'); localStorage.removeItem('sb_refresh_token'); }
+function readLocalCloudState(){ const data={}; CLOUD_KEYS.forEach(k=>{ data[k]=DB.get(k, k==='users'?{}:k==='lobby'?{a:[null,null,null,null,null],b:[null,null,null,null,null]}:k==='wheel'?['Mirage','Dust2','Inferno','Anubis','Nuke']:[]); }); return data; }
+async function fetchCloud(){
+  const r=await fetch(SUPABASE_URL+'/rest/v1/site_state?id=eq.main&select=data,updated_at',{headers:cloudHeaders()});
+  if(!r.ok) throw new Error('Supabase read: '+r.status);
+  return (await r.json())[0] || null;
+}
+async function pushCloud(){
+  if(!cloudConfigured() || !cloudReady || cloudBusy || !cloudAccessToken) return;
+  cloudBusy=true;
+  try{
+    const r=await fetch(SUPABASE_URL+'/rest/v1/site_state?on_conflict=id',{method:'POST',headers:cloudHeaders({'Prefer':'resolution=merge-duplicates,return=representation'}),body:JSON.stringify({id:'main',data:readLocalCloudState(),updated_at:new Date().toISOString()})});
+    if(!r.ok) throw new Error('Supabase write: '+r.status);
+    const rows=await r.json(); if(rows[0]) cloudUpdatedAt=rows[0].updated_at;
+  }catch(e){ console.warn(e); }finally{ cloudBusy=false; }
+}
+function redrawSite(){ renderAuth(); renderBoard(); renderMatches(); renderLobby(); renderAdminPlayers(); renderAdminMatches(); renderMatchPlayerChecks(); refreshCaptains(); drawWheel(); }
+async function initCloud(){
+  if(!cloudConfigured()){ console.warn('Supabase не настроен: сайт пока использует локальное хранилище.'); return; }
+  try{
+    const row=await fetchCloud();
+    if(row && row.data){ CLOUD_KEYS.forEach(k=>{ if(Object.prototype.hasOwnProperty.call(row.data,k)) localStorage.setItem('sb_'+k,JSON.stringify(row.data[k])); }); cloudUpdatedAt=row.updated_at; }
+    cloudReady=true;
+    // Не создаём строку анонимно: первую запись сделает администратор после входа.
+    redrawSite();
+    setInterval(async()=>{
+      if(cloudBusy) return;
+      try{ const latest=await fetchCloud(); if(latest && latest.updated_at!==cloudUpdatedAt && latest.data){ CLOUD_KEYS.forEach(k=>{ if(Object.prototype.hasOwnProperty.call(latest.data,k)) localStorage.setItem('sb_'+k,JSON.stringify(latest.data[k])); }); cloudUpdatedAt=latest.updated_at; players=DB.get('players',[]); matches=DB.get('matches',[]); lobby=DB.get('lobby',lobby); wheelOpts=DB.get('wheel',wheelOpts); redrawSite(); } }catch(e){ console.warn(e); }
+    },5000);
+  }catch(e){ console.error(e); alert('Не удалось подключиться к Supabase. Проверь URL, anon key и SQL-настройки.'); }
+}
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let players = DB.get('players', []);
+// Совместимость со старыми сохранениями: прежние баллы копируются в обе игры.
+players = players.map(p => ({
+  ...p,
+  csPoints: Number.isFinite(p.csPoints) ? p.csPoints : (p.points ?? 30),
+  dotaPoints: Number.isFinite(p.dotaPoints) ? p.dotaPoints : (p.points ?? 30)
+}));
+DB.set('players', players);
+let matches = DB.get('matches', []);
+let settings = DB.get('settings', {steamKey:''});
+let lobby = DB.get('lobby', {a:[null,null,null,null,null], b:[null,null,null,null,null]});
+let matchFilter = 'all', boardFilter = 'all', pendingSlot = null, shotBlobs = [];
+
+/* ---- стартовый админ ---- */
+let users = DB.get('users', {});
+if(!Object.keys(users).length){
+  users['хурма'] = {nick:'ХУРМА', pass:'Hollowknight', admin:true};
+  DB.set('users', users);
+}
+let session = DB.get('session', null);
+
+/* ---- аватарка-заглушка ---- */
+function av(p, size){
+  if(p && p.avatar) return `<img src="${esc(p.avatar)}" alt="" onerror="this.outerHTML=avFallback('${esc((p.nick||'?')[0]).toUpperCase()}')">`;
+  return avFallback(((p&&p.nick)||'?')[0].toUpperCase());
+}
+function avFallback(ch){
+  const colors=['#ff7a18','#e8443a','#8b5cf6','#ffd166','#22c55e','#38bdf8'];
+  const c=colors[(ch.charCodeAt(0)||65)%colors.length];
+  return `<svg viewBox="0 0 40 40" style="background:${c};display:inline-flex;align-items:center;justify-content:center;vertical-align:middle"><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="900" font-size="18" fill="#0a0a14">${ch}</text></svg>`;
+}
+const findP = id => players.find(p => p.id === id);
+function fmtDate(d){ if(!d) return ''; const dt=new Date(d); return isNaN(dt)?d:dt.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}); }
+
+function rankTitle(p){
+  if(p>=100) return '👑 БОГ ЩОВЕЛЕЙ';
+  if(p>=90) return 'Легенда арены';
+  if(p>=80) return 'Элита';
+  if(p>=65) return 'Мастер';
+  if(p>=50) return 'Ветеран';
+  if(p>=35) return 'Боец';
+  if(p>=20) return 'Новичок';
+  return 'Стажёр';
+}
+const inGame = (p,g) => g==='all' || (g==='dota'&&p.dota) || (g==='cs'&&p.cs);
+const pointsFor = (p,g) => g==='cs' ? (p.csPoints ?? 0) : g==='dota' ? (p.dotaPoints ?? 0) : Math.round(((p.csPoints ?? 0)+(p.dotaPoints ?? 0))/2);
+
+/* ================= авторизация ================= */
+function renderAuth(){
+  const el = $('authMini');
+  if(session && users[session] && (!users[session].admin || cloudAccessToken)){
+    const u = users[session];
+    el.innerHTML = `
+      <div class="chip-user">${av(u)}<span>${esc(u.nick)}</span></div>
+      ${u.admin ? '<button class="admin-btn" id="openAdmin">Админка</button>' : ''}
+      <button class="linkish" id="doLogout">Выйти</button>`;
+    if(u.admin){ $('openAdmin').onclick = openAdmin; }
+    $('doLogout').onclick = () => { if(users[session]&&users[session].admin) adminSignOut(); session=null; DB.set('session',null); renderAuth(); };
+  } else {
+    el.innerHTML = `<button class="linkish" id="openAuth">Вход</button>`;
+    $('openAuth').onclick = openAuth;
+  }
+}
+function openAuth(){ $('authOverlay').classList.add('open'); }
+$('tabLogin').onclick = () => { $('tabLogin').classList.add('on'); $('tabReg').classList.remove('on'); $('loginForm').style.display='block'; $('regForm').style.display='none'; };
+$('tabReg').onclick  = () => { $('tabReg').classList.add('on'); $('tabLogin').classList.remove('on'); $('regForm').style.display='block'; $('loginForm').style.display='none'; };
+$('doLogin').onclick = async () => {
+  const n=$('liNick').value.trim(), p=$('liPass').value;
+  const isAdminLogin = n.toLowerCase()==='хурма' || n.toLowerCase()==='yevchykdenus@gmail.com';
+  if(isAdminLogin){
+    $('doLogin').disabled=true; $('loginMsg').className='form-msg'; $('loginMsg').textContent='Входим…';
+    try{ await adminSignIn('yevchykdenus@gmail.com',p); session='хурма'; DB.set('session',session); $('authOverlay').classList.remove('open'); renderAuth(); $('loginMsg').textContent=''; if(cloudReady) await pushCloud(); }
+    catch(e){ $('loginMsg').className='form-msg err'; $('loginMsg').textContent='Ошибка входа администратора. Проверь email и пароль аккаунта Supabase.'; }
+    finally{ $('doLogin').disabled=false; }
+    return;
+  }
+  const u=users[n.toLowerCase()];
+  if(u && !u.admin && u.pass===p){ session=n.toLowerCase(); DB.set('session',session); $('authOverlay').classList.remove('open'); renderAuth(); $('loginMsg').textContent=''; }
+  else { $('loginMsg').className='form-msg err'; $('loginMsg').textContent='Неверный ник или пароль.'; }
+};
+$('doReg').onclick = () => {
+  const n=$('rgNick').value.trim(), p=$('rgPass').value;
+  if(n.length<2){ $('regMsg').className='form-msg err'; $('regMsg').textContent='Ник слишком короткий.'; return; }
+  if(p.length<4){ $('regMsg').className='form-msg err'; $('regMsg').textContent='Пароль минимум 4 символа.'; return; }
+  if(users[n.toLowerCase()]){ $('regMsg').className='form-msg err'; $('regMsg').textContent='Такой ник уже занят.'; return; }
+  users[n.toLowerCase()]={nick:n, pass:p, admin:false};
+  DB.set('users',users); session=n.toLowerCase(); DB.set('session',session);
+  $('authOverlay').classList.remove('open'); renderAuth();
+};
+
+/* ================= лидерборд ================= */
+function renderBoard(){
+  const list = players.filter(p=>inGame(p,boardFilter)).sort((a,b)=>pointsFor(b,boardFilter)-pointsFor(a,boardFilter));
+  const el = $('boardList');
+  if(!list.length){ el.innerHTML = `<div class="empty">Пока пусто. Админ добавит щовелей через панель — каждому свои баллы скилла.</div>`; return; }
+  el.innerHTML = list.map((p,i)=>`
+    <div class="row ${i<3?'top'+(i+1):''}">
+      <div class="place">${i+1}</div>
+      <div>${p.steam?`<a href="${esc(p.steam)}" target="_blank">${av(p)}</a>`:av(p)}</div>
+      <div>
+        <div class="b-nick">${p.steam?`<a href="${esc(p.steam)}" target="_blank">${esc(p.nick)}</a>`:esc(p.nick)}
+          ${p.dota?'<span class="gbadge d">Dota 2</span>':''}${p.cs?'<span class="gbadge c">CS2</span>':''}</div>
+        <div class="rank-tag">${rankTitle(pointsFor(p,boardFilter))}</div>
+      </div>
+      <div class="pts-bar"><div class="pts-fill" style="width:${pointsFor(p,boardFilter)}%"></div></div>
+      <div class="pts-num">${pointsFor(p,boardFilter)}<small>/ 100</small></div>
+    </div>`).join('');
+}
+$('boardTabs').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  boardFilter=b.dataset.g;
+  [...$('boardTabs').children].forEach(x=>x.classList.toggle('on',x===b));
+  renderBoard();
+});
+
+/* ================= матчи ================= */
+function renderMatches(){
+  const list = matches.filter(m=>matchFilter==='all'||m.game===matchFilter).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const el = $('matchesGrid');
+  if(!list.length){ el.innerHTML=`<div class="empty">Матчей пока нет. Как только сыграете — админ зальёт скрины и счёт.</div>`; return; }
+  el.innerHTML = list.map(m=>{
+    const pavs = (m.players||[]).slice(0,10).map(id=>{const p=findP(id); return p?`<img class="pav" src="${p.avatar||''}" title="${esc(p.nick)}" onerror="this.outerHTML=avFallback('${esc(p.nick[0]).toUpperCase()}')" style="width:34px;height:34px;border-radius:50%;object-fit:cover">`:'';}).join('');
+    const gameName = m.game==='cs'?'CS2':'Dota 2';
+    return `<div class="match-card">
+      <div class="match-art ${m.game}">
+        <span class="game-tag">${gameName}</span>
+        ${m.shots&&m.shots.length?`<span class="shots-tag">📷 ${m.shots.length}</span>`:''}
+        <div class="vs">${esc(m.score||'VS')}</div>
+      </div>
+      <div class="match-body">
+        <div class="match-title">${esc(m.title||'Матч')}</div>
+        <div class="match-score">${esc(m.score||'—')}</div>
+        <div class="match-date">${fmtDate(m.date)}</div>
+        <div class="match-players">${pavs}</div>
+        ${m.link?`<a class="match-link" href="${esc(m.link)}" target="_blank">Открыть запись матча ↗</a>`:''}
+        ${m.shots&&m.shots.length?`<button class="match-link" style="background:none;border:none;cursor:pointer;display:block;padding:0" onclick="openLightbox('${m.id}',0)">Смотреть скрины (${m.shots.length})</button>`:''}
+      </div>
+      ${session&&users[session]&&users[session].admin?`<button class="match-del" onclick="delMatch('${m.id}')" title="Удалить">🗑</button>`:''}
+    </div>`;}).join('');
+}
+$('matchTabs').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  matchFilter=b.dataset.g;
+  [...$('matchTabs').children].forEach(x=>x.classList.toggle('on',x===b));
+  renderMatches();
+});
+
+/* лайтбокс */
+let lbMatch=null, lbIdx=0;
+window.openLightbox = (mid, idx)=>{ lbMatch=matches.find(m=>m.id===mid); lbIdx=idx||0; showLb(); $('lightbox').classList.add('open'); };
+function showLb(){ if(!lbMatch||!lbMatch.shots.length)return; $('lbImg').src=lbMatch.shots[lbIdx]; }
+$('lbPrev').onclick=()=>{ if(lbMatch){ lbIdx=(lbIdx-1+lbMatch.shots.length)%lbMatch.shots.length; showLb(); } };
+$('lbNext').onclick=()=>{ if(lbMatch){ lbIdx=(lbIdx+1)%lbMatch.shots.length; showLb(); } };
+$('lbClose').onclick=()=>$('lightbox').classList.remove('open');
+$('lightbox').onclick=e=>{ if(e.target===$('lightbox')) $('lightbox').classList.remove('open'); };
+
+/* ================= лобби ================= */
+function renderLobby(){
+  const mk=(arr,team)=>arr.map((id,i)=>{
+    const p=id?findP(id):null;
+    return `<div class="slot" onclick="pickSlot('${team}',${i})">
+      ${p?av(p):'<span style="color:var(--dim);font-size:13px">+ добавить игрока</span>'}
+      ${p?`<b>${esc(p.nick)}</b>`:''}
+      ${i===0?'<span class="cap-star">⭐ капитан</span>':''}
+      ${p?`<button class="remove" onclick="event.stopPropagation();clearSlot('${team}',${i})">✕</button>`:''}
+    </div>`;}).join('');
+  $('teamA').innerHTML = mk(lobby.a,'a');
+  $('teamB').innerHTML = mk(lobby.b,'b');
+  const count=[...lobby.a,...lobby.b].filter(Boolean).length;
+  $('lobbyStatus').textContent = count?`В лобби: ${count}/10`:'';
+  DB.set('lobby',lobby);
+}
+window.pickSlot=(team,i)=>{ pendingSlot={team,i}; renderPickList(); $('pickOverlay').classList.add('open'); };
+window.clearSlot=(team,i)=>{ lobby[team][i]=null; renderLobby(); };
+function renderPickList(){
+  $('pickList').innerHTML = players.length ? players.map(p=>`
+    <div class="pl-item" style="cursor:pointer" onclick="assignSlot('${p.id}')">
+      ${av(p)}<span class="nm">${esc(p.nick)}</span>
+      <span style="color:var(--gold);font-weight:800">${pointsFor(p,boardFilter)} pts</span>
+    </div>`).join('') : '<div class="empty">Игроков пока нет — добавь через админку.</div>';
+}
+window.assignSlot=(pid)=>{
+  const p=findP(pid); if(!p)return;
+  lobby[pendingSlot.team][pendingSlot.i]=pid;
+  $('pickOverlay').classList.remove('open');
+  renderLobby();
+};
+$('lobbyClear').onclick=()=>{ lobby={a:[null,null,null,null,null],b:[null,null,null,null,null]}; renderLobby(); };
+$('lobbyRandom').onclick=()=>{
+  const pool=[...players].sort(()=>Math.random()-.5);
+  lobby={a:pool.slice(0,5).map(p=>p.id),b:pool.slice(5,10).map(p=>p.id)};
+  while(lobby.a.length<5)lobby.a.push(null); while(lobby.b.length<5)lobby.b.push(null);
+  renderLobby();
+};
+
+/* ================= колесо фортуны ================= */
+let wheelOpts = DB.get('wheel', ['Mirage','Dust2','Inferno','Anubis','Nuke']);
+$('wheelInput').value = wheelOpts.join('\n');
+let wheelAngle = 0, spinning = false;
+function drawWheel(){
+  const cv=$('wheelCanvas'), ctx=cv.getContext('2d');
+  const n=wheelOpts.length||1, R=cv.width/2;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const cols=['#ff7a18','#e8443a','#8b5cf6','#ffd166','#22c55e','#38bdf8','#f472b6','#a3e635','#fb7185','#818cf8'];
+  for(let i=0;i<n;i++){
+    const a0=wheelAngle+i*2*Math.PI/n, a1=wheelAngle+(i+1)*2*Math.PI/n;
+    ctx.beginPath(); ctx.moveTo(R,R); ctx.arc(R,R,R-8,a0,a1); ctx.closePath();
+    ctx.fillStyle=cols[i%cols.length]; ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=3; ctx.stroke();
+    ctx.save(); ctx.translate(R,R); ctx.rotate((a0+a1)/2);
+    ctx.textAlign='right'; ctx.fillStyle='#0a0a14';
+    ctx.font='900 26px Unbounded, sans-serif';
+    const label=wheelOpts[i].slice(0,14);
+    ctx.fillText(label, R-30, 9);
+    ctx.restore();
+  }
+}
+function updateWheel(){
+  const opts=$('wheelInput').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,10);
+  wheelOpts.length=0; wheelOpts.push(...(opts.length?opts:['?']));
+  DB.set('wheel',wheelOpts); drawWheel();
+  $('wheelResult').style.display='none';
+}
+$('wheelUpdate').onclick=updateWheel;
+$('wheelSpin').onclick=()=>{
+  if(spinning)return; spinning=true;
+  $('wheelResult').style.display='none';
+  const n=wheelOpts.length, idx=Math.floor(Math.random()*n);
+  const target = 2*Math.PI*6 + (2*Math.PI - (idx+0.5)*2*Math.PI/n) - (wheelAngle%(2*Math.PI));
+  const start=wheelAngle, dur=4600, t0=performance.now();
+  function frame(t){
+    const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,4);
+    wheelAngle=start+target*e; drawWheel();
+    if(k<1) requestAnimationFrame(frame);
+    else{ spinning=false;
+      $('wheelResult').textContent='🎉 '+wheelOpts[idx];
+      $('wheelResult').style.display='block'; }
+  }
+  requestAnimationFrame(frame);
+};
+
+/* ================= балансный драфт ================= */
+function fillCaptain(idSel){
+  const el=$(idSel);
+  el.innerHTML='<option value="">— выбери капитана —</option>'+players.map(p=>`<option value="${p.id}">${esc(p.nick)} (${pointsFor(p,boardFilter)})</option>`).join('');
+}
+let draft=null;
+function renderDraftArea(){
+  const el=$('draftArea');
+  if(!draft){ el.innerHTML=''; return; }
+  const roster=(team,cap)=>`
+    <div class="draft-team ${draft.turn===team&&draft.pairs.length?'active':''}">
+      <h4 style="color:${team==='A'?'var(--cs)':'var(--dota)'}">Команда ${team} ${draft.turn===team&&draft.pairs.length?'⬅ выбирает':''}</h4>
+      <div class="draft-roster">
+        <div class="slot">${cap?av(cap)+`<b>${esc(cap.nick)}</b><span class="cap-star">⭐ капитан</span>`:'<span style="color:var(--dim)">—</span>'}</div>
+        ${draft.teams[team].map(pid=>{const p=findP(pid);return p?`<div class="slot">${av(p)}<b>${esc(p.nick)}</b><span style="color:var(--dim);font-size:12px;margin-left:auto">${pointsFor(p,boardFilter)} pts</span></div>`:'';}).join('')}
+      </div>
+      <div style="text-align:center;margin-top:10px;color:var(--dim);font-size:12px">Σ ${draft.teams[team].reduce((s,id)=>s+(findP(id)?pointsFor(findP(id),boardFilter):0),0)} pts</div>
+    </div>`;
+  const pairsHtml = draft.pairs.length ? draft.pairs.map((pr,i)=>`
+    <div class="dpair" onclick="pickPair(${i})">
+      ${pr.map(id=>{const p=findP(id);return p?`<img src="${p.avatar||''}" title="${esc(p.nick)}" onerror="this.outerHTML=avFallback('${esc(p.nick[0]).toUpperCase()}')">`:'';}).join('')}
+      <span class="avg">avg ${Math.round(pr.reduce((s,id)=>s+pointsFor(findP(id),boardFilter),0)/pr.length)}</span>
+    </div>`).join('') : '<div class="empty" style="padding:24px">Все пары разобраны — составы готовы!</div>';
+  el.innerHTML=`<div class="draft">${roster('A',draft.capA)}${roster('B',draft.capB)}</div>
+    <div class="pair-pool"><label style="margin-top:0">Пары на выбор</label>${pairsHtml}</div>
+    <button class="sm-btn danger" onclick="draft=null;renderDraftArea()">Сбросить драфт</button>
+    <button class="sm-btn primary" id="draftToLobby">Отправить составы в лобби</button>`;
+  const tl=$('draftToLobby');
+  if(tl) tl.onclick=()=>{ lobby.a=draft.teams.A.slice(0,5); while(lobby.a.length<5)lobby.a.push(null); lobby.b=draft.teams.B.slice(0,5); while(lobby.b.length<5)lobby.b.push(null); renderLobby(); document.querySelector('#tools').scrollIntoView({behavior:'smooth'}); };
+}
+$('draftStart').onclick=()=>{
+  const a=$('capA').value, b=$('capB').value;
+  if(!a||!b){ alert('Выбери обоих капитанов'); return; }
+  if(a===b){ alert('Капитаны должны быть разные'); return; }
+  const rest=players.filter(p=>p.id!==a&&p.id!==b).sort((x,y)=>pointsFor(y,boardFilter)-pointsFor(x,boardFilter));
+  const pairs=[]; for(let i=0;i<rest.length;i+=2) pairs.push(rest.slice(i,i+2).map(p=>p.id));
+  draft={capA:findP(a),capB:findP(b),pairs,teams:{A:[a],B:[b]},turn:'A'};
+  renderDraftArea();
+};
+window.pickPair=(i)=>{
+  if(!draft||!draft.pairs[i])return;
+  const pr=draft.pairs.splice(i,1)[0];
+  draft.teams[draft.turn].push(...pr);
+  draft.turn = draft.turn==='A'?'B':'A';
+  renderDraftArea();
+};
+function refreshCaptains(){ fillCaptain('capA'); fillCaptain('capB'); }
+
+/* ================= админка ================= */
+let gDotaOn=true, gCsOn=true;
+function openAdmin(){
+  renderAdminPlayers(); renderAdminMatches(); $('steamKey').value=settings.steamKey||'';
+  $('adminOverlay').classList.add('open');
+}
+document.querySelectorAll('.adm-tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.adm-tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['admPlayers','admMatches','admSettings'].forEach(id=>$(id).style.display='none');
+  $('adm'+b.dataset.t[0].toUpperCase()+b.dataset.t.slice(1)).style.display='block';
+  if(b.dataset.t==='matches') renderMatchPlayerChecks();
+});
+$('gDota').onclick=e=>{gDotaOn=!gDotaOn;e.target.classList.toggle('on',gDotaOn);};
+$('gCs').onclick=e=>{gCsOn=!gCsOn;e.target.classList.toggle('on',gCsOn);};
+
+/* подтягивание из Steam */
+$('fetchSteam').onclick=async()=>{
+  const url=$('steamUrl').value.trim();
+  const msg=$('playerMsg'); msg.className='form-msg'; msg.textContent='Тянем данные…';
+  try{
+    let data=null;
+    const m64=url.match(/profiles\/(\d{17})/);
+    if(settings.steamKey){
+      let sid=m64?m64[1]:null;
+      if(!sid){ const v=url.match(/id\/([^\/\s?]+)/); if(v){
+        const r=await fetch(`https://api.steampowered.com/ISteamUser/ResolveVanityURL/v0001/?key=${settings.steamKey}&vanityurl=${v[1]}`).then(r=>r.json());
+        sid=r&&r.response&&r.response.steamid; } }
+      if(sid){
+        const s=await fetch(`https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${settings.steamKey}&steamids=${sid}`).then(r=>r.json());
+        const p=s&&s.response&&s.response.players&&s.response.players[0];
+        if(p) data={nick:p.personaname, avatar:p.avatarfull};
+      }
+    }
+    if(!data){
+      const r=await fetch('https://corsproxy.io/?url='+encodeURIComponent(url));
+      const t=await r.text();
+      const g=re=>{const mm=t.match(re);return mm?mm[1]:null;};
+      const nick=((g(/og:title"\s+content="([^"]+)/)||g(/<title>([^<]+)/)||'').replace(/\s*::.*$/,'')).trim();
+      const avatar=g(/og:image"\s+content="([^"]+)/);
+      data={nick, avatar};
+    }
+    if(data.nick){ $('pNick').value=data.nick; msg.className='form-msg ok'; msg.textContent='Ник подтянут: '+data.nick; }
+    if(data.avatar){ $('pAvatar').value=data.avatar; }
+    if(!data.nick){ msg.className='form-msg err'; msg.textContent='Не вышло — впиши ник вручную.'; }
+  }catch(e){ msg.className='form-msg err'; msg.textContent='Не вышло (сеть/клозд профиль) — впиши ник и аву руками.'; }
+};
+
+$('addPlayer').onclick=()=>{
+  const nick=$('pNick').value.trim();
+  if(!nick){ $('playerMsg').className='form-msg err'; $('playerMsg').textContent='Ник обязателен.'; return; }
+  const csPts=Math.max(0,Math.min(100,parseInt($('pCsPoints').value)||0));
+  const dotaPts=Math.max(0,Math.min(100,parseInt($('pDotaPoints').value)||0));
+  players.push({id:'p'+Date.now(), nick, avatar:$('pAvatar').value.trim(), steam:$('steamUrl').value.trim(), points:Math.round((csPts+dotaPts)/2), csPoints:csPts, dotaPoints:dotaPts, dota:gDotaOn, cs:gCsOn});
+  DB.set('players',players);
+  $('playerMsg').className='form-msg ok'; $('playerMsg').textContent='✔ '+nick+' добавлен · CS2: '+csPts+' · Dota 2: '+dotaPts;
+  $('pNick').value=''; $('pAvatar').value=''; $('steamUrl').value=''; $('pCsPoints').value=30; $('pDotaPoints').value=30;
+  renderAdminPlayers(); renderBoard(); renderLobby(); refreshCaptains();
+};
+function renderAdminPlayers(){
+  $('adminPlayerList').innerHTML = players.length ? players.map(p=>`
+    <div class="pl-item">
+      ${av(p)}<span class="nm">${esc(p.nick)}</span>
+      <div class="games">
+        <button class="gtoggle d ${p.dota?'on':''}" onclick="toggleGame('${p.id}','dota')">Dota 2</button>
+        <button class="gtoggle c ${p.cs?'on':''}" onclick="clickCs(event,'${p.id}')">CS2</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px"><span class="rank-tag">CS2</span><input type="number" min="0" max="100" value="${p.csPoints ?? 0}" id="cspts_${p.id}"></div>
+      <div style="display:flex;align-items:center;gap:5px"><span class="rank-tag">Dota</span><input type="number" min="0" max="100" value="${p.dotaPoints ?? 0}" id="dotapts_${p.id}"></div>
+      <button class="sm-btn primary" onclick="savePts('${p.id}')">💾</button>
+      <button class="icon-btn" onclick="delPlayer('${p.id}')">🗑</button>
+    </div>`).join('') : '<div class="empty">Игроков нет.</div>';
+}
+window.toggleGame=(id,g)=>{const p=findP(id); if(p){p[g]=!p[g]; DB.set('players',players); renderAdminPlayers(); renderBoard();}};
+window.clickCs=(e,id)=>toggleGame(id,'cs');
+window.savePts=(id)=>{const p=findP(id); if(p){p.csPoints=Math.max(0,Math.min(100,parseInt($('cspts_'+id).value)||0));
+  p.dotaPoints=Math.max(0,Math.min(100,parseInt($('dotapts_'+id).value)||0));
+  p.points=Math.round((p.csPoints+p.dotaPoints)/2); DB.set('players',players); renderAdminPlayers(); renderBoard();}};
+window.delPlayer=(id)=>{ if(!confirm('Удалить игрока?'))return; players=players.filter(p=>p.id!==id); DB.set('players',players); renderAdminPlayers(); renderBoard(); renderLobby(); refreshCaptains(); };
+
+/* матчи: админ */
+function renderMatchPlayerChecks(){
+  $('mPlayers').innerHTML = players.length ? players.map(p=>`
+    <div class="check-item" id="mp_${p.id}" onclick="toggleMp('${p.id}')">${av(p)}<span>${esc(p.nick)}</span></div>`).join('') : '<div class="empty">Сначала добавь игроков.</div>';
+}
+const selPlayers=new Set();
+window.toggleMp=(id)=>{ selPlayers.has(id)?selPlayers.delete(id):selPlayers.add(id); $('mp_'+id).classList.toggle('sel',selPlayers.has(id)); };
+$('mShots').onchange=e=>{
+  [...e.target.files].forEach(f=>{
+    const r=new FileReader();
+    r.onload=()=>{ const img=new Image(); img.onload=()=>{
+      const max=1280, k=Math.min(1,max/Math.max(img.width,img.height));
+      const cv=document.createElement('canvas'); cv.width=img.width*k; cv.height=img.height*k;
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      shotBlobs.push(cv.toDataURL('image/jpeg',0.82)); renderShotPreviews();
+    }; img.src=r.result; };
+    r.readAsDataURL(f);
+  });
+  e.target.value='';
+};
+function renderShotPreviews(){
+  $('shotPreviews').innerHTML=shotBlobs.map((s,i)=>`<div class="sp"><img src="${s}"><button onclick="shotBlobs.splice(${i},1);renderShotPreviews()">✕</button></div>`).join('');
+}
+$('addMatch').onclick=()=>{
+  const title=$('mTitle').value.trim();
+  if(!title){ $('matchMsg').className='form-msg err'; $('matchMsg').textContent='Название нужно.'; return; }
+  matches.push({id:'m'+Date.now(), game:$('mGame').value, title, date:$('mDate').value, score:$('mScore').value.trim(), link:$('mLink').value.trim(), players:[...selPlayers], shots:[...shotBlobs]});
+  DB.set('matches',matches);
+  $('matchMsg').className='form-msg ok'; $('matchMsg').textContent='✔ Матч добавлен';
+  $('mTitle').value=''; $('mScore').value=''; $('mLink').value=''; $('mShots').value='';
+  selPlayers.clear(); shotBlobs=[]; renderShotPreviews(); renderMatchPlayerChecks(); renderAdminMatches(); renderMatches();
+};
+function renderAdminMatches(){
+  $('adminMatchList').innerHTML = matches.length ? matches.map(m=>`
+    <div class="m-item">
+      <span class="gbadge ${m.game==='cs'?'c':'d'}">${m.game==='cs'?'CS2':'Dota 2'}</span>
+      <span class="t">${esc(m.title)}</span><span class="s">${esc(m.score||'—')}</span>
+      <span class="d">${fmtDate(m.date)}${m.shots&&m.shots.length?' · 📷'+m.shots.length:''}</span>
+      <button class="icon-btn" onclick="delMatch('${m.id}')">🗑</button>
+    </div>`).join('') : '<div class="empty">Матчей нет.</div>';
+}
+window.delMatch=(id)=>{ if(!confirm('Удалить матч?'))return; matches=matches.filter(m=>m.id!==id); DB.set('matches',matches); renderAdminMatches(); renderMatches(); };
+
+$('saveSettings').onclick=()=>{ settings.steamKey=$('steamKey').value.trim(); DB.set('settings',settings); $('setMsg').className='form-msg ok'; $('setMsg').textContent='✔ Сохранено'; };
+
+/* закрытие модалок */
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).classList.remove('open'));
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('open'); }));
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ document.querySelectorAll('.overlay.open,.lightbox.open').forEach(o=>o.classList.remove('open')); } });
+
+/* старт */
+renderAuth(); renderBoard(); renderMatches(); renderLobby(); drawWheel(); refreshCaptains();
+(async()=>{ await restoreAdminSession(); if(session==='хурма' && !cloudAccessToken){ session=null; DB.set('session',null); } renderAuth(); await initCloud(); })();
+</script>
+</body>
+</html>
