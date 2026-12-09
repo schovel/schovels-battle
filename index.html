@@ -231,6 +231,22 @@ footer p{margin-top:10px}
   .vs-mid{padding:6px}
   .draft{grid-template-columns:1fr}
 }
+
+/* Predictions */
+.pred-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.pred-card{background:linear-gradient(145deg,rgba(139,92,246,.13),rgba(255,255,255,.025));border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.pred-cover{min-height:130px;background-size:cover;background-position:center;display:flex;align-items:end;padding:14px;position:relative}
+.pred-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.8),transparent)}
+.pred-cover>*{position:relative;z-index:1}.pred-content{padding:16px}.pred-teams{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:14px 0}
+.pred-team{background:rgba(255,255,255,.05);border:1px solid var(--line);padding:12px;border-radius:12px;text-align:center}
+.pred-team button{margin-top:8px;width:100%;padding:9px;border-radius:9px;border:1px solid var(--violet);background:rgba(139,92,246,.14);color:#fff;font-weight:800;cursor:pointer}
+.pred-team button:disabled{opacity:.5;cursor:not-allowed}.pred-roster{font-size:12px;color:var(--dim);margin-top:7px;line-height:1.5}
+.pred-meta{font-size:12px;color:var(--dim);display:flex;gap:12px;flex-wrap:wrap}.pred-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pred-pill{display:inline-block;padding:5px 9px;border-radius:20px;background:rgba(139,92,246,.18);font-size:11px;font-weight:800}
+.pred-admin{border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.pred-admin input,.pred-admin select,.pred-admin textarea{width:100%;margin:5px 0 10px;padding:10px;border-radius:9px;background:#11111b;border:1px solid var(--line);color:#fff}
+.pred-video{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;margin-top:10px}
+@media(max-width:600px){.pred-teams{grid-template-columns:1fr}.pred-vs{text-align:center}}
 </style>
 </head>
 <body>
@@ -239,6 +255,7 @@ footer p{margin-top:10px}
 <header>
   <div class="logo">SCHOVELS<span> BATTLE</span></div>
   <nav>
+    <a href="#announcements">Анонсы</a>
     <a href="#matches">Матчи</a>
     <a href="#board">Лидерборд</a>
     <a href="#tools">Инструменты</a>
@@ -259,6 +276,14 @@ footer p{margin-top:10px}
     </div>
     <div class="scroll-hint">▾</div>
   </div>
+
+  <section id="announcements">
+    <div class="sec-head"><div><h2>Ставки <em>· Лудоманы</em></h2><p>Бесплатные прогнозы на матчи за виртуальные очки. Баллы не списываются и не имеют денежной стоимости.</p></div><span class="pred-pill">ПРОГНОЗЫ</span></div>
+    <div id="predictionAccount" class="pred-meta" style="margin-bottom:14px">Войди через аккаунт, чтобы участвовать в прогнозах.</div>
+    <div id="announcementsGrid" class="pred-grid"><div class="empty">Загрузка анонсов…</div></div>
+    <div class="sec-head" style="margin-top:28px"><div><h2>Таблица <em>лудоманов</em></h2><p>Баланс виртуальных очков и точность прогнозов.</p></div></div>
+    <div id="predictionLeaders" class="pred-grid"></div>
+  </section>
 
   <section id="matches">
     <div class="sec-head">
@@ -355,14 +380,15 @@ footer p{margin-top:10px}
       <button id="tabReg">Регистрация</button>
     </div>
     <div id="loginForm">
-      <label>Почта администратора или ник игрока</label><input type="text" id="liNick" placeholder="Email или ник">
+      <label>Email аккаунта</label><input type="text" id="liNick" placeholder="Email или ник">
       <label>Пароль</label><input type="password" id="liPass" placeholder="••••••••">
       <button class="btn btn-orange btn-full" id="doLogin">Войти</button>
       <div class="form-msg" id="loginMsg"></div>
     </div>
     <div id="regForm" style="display:none">
       <label>Ник</label><input type="text" id="rgNick" placeholder="Придумай ник">
-      <label>Пароль</label><input type="password" id="rgPass" placeholder="Минимум 4 символа">
+      <label>Email</label><input type="email" id="rgEmail" placeholder="name@example.com">
+      <label>Пароль</label><input type="password" id="rgPass" placeholder="Минимум 8 символов">
       <button class="btn btn-red btn-full" id="doReg">Зарегистрироваться</button>
       <div class="form-msg" id="regMsg"></div>
     </div>
@@ -386,6 +412,7 @@ footer p{margin-top:10px}
     <div class="adm-tabs">
       <button class="on" data-t="players">Игроки</button>
       <button data-t="matches">Матчи</button>
+      <button data-t="announcements">Анонсы</button>
       <button data-t="settings">Настройки</button>
     </div>
     <div id="admPlayers">
@@ -416,12 +443,31 @@ footer p{margin-top:10px}
       <label>Ссылка на матч (dotabuff, HLTV, и т.п.)</label><input type="url" id="mLink" placeholder="https://...">
       <label>Кто играл</label>
       <div class="check-grid" id="mPlayers"></div>
+      <label>Фон матча (URL картинки карты)</label><input type="url" id="mBg" placeholder="https://...jpg">
+      <label>Видео матча (ссылка на YouTube/Streamable)</label><input type="url" id="mVideo" placeholder="https://...">
       <label>Скрины катки</label>
       <input type="file" id="mShots" accept="image/*" multiple style="padding:9px">
       <div class="shot-previews" id="shotPreviews"></div>
       <button class="btn btn-red btn-full" id="addMatch">Добавить матч</button>
       <div class="form-msg" id="matchMsg"></div>
       <div class="mlist" id="adminMatchList"></div>
+    </div>
+    <div id="admAnnouncements" style="display:none">
+      <div class="pred-admin">
+        <h3>Создать анонс матча</h3>
+        <label>Название</label><input id="aTitle" placeholder="SCHOVELS BATTLE #4">
+        <label>Игра</label><select id="aGame"><option value="cs">CS2</option><option value="dota">Dota 2</option></select>
+        <label>Дата и время (по Таллину)</label><input id="aDate" type="datetime-local">
+        <label>Команда A</label><input id="aTeamA" placeholder="Team Hurma">
+        <label>Игроки команды A (через запятую)</label><textarea id="aPlayersA" rows="2" placeholder="Hurma, Nevdaha, ..."></textarea>
+        <label>Команда B</label><input id="aTeamB" placeholder="Team Nevdaha">
+        <label>Игроки команды B (через запятую)</label><textarea id="aPlayersB" rows="2" placeholder="Player1, Player2, ..."></textarea>
+        <label>Название карты / арены</label><input id="aMap" placeholder="Mirage / Ancient / Roshan pit">
+        <label>URL фонового изображения</label><input id="aBg" type="url" placeholder="https://...">
+        <button class="btn btn-orange btn-full" id="createAnnouncement">Опубликовать анонс</button>
+        <div class="form-msg" id="announcementMsg"></div>
+      </div>
+      <div id="adminAnnouncementsList"></div>
     </div>
     <div id="admSettings" style="display:none">
       <label>Steam Web API Key (для авто-подтягивания ника и аватарки)</label>
@@ -563,7 +609,7 @@ function renderAuth(){
       ${u.admin ? '<button class="admin-btn" id="openAdmin">Админка</button>' : ''}
       <button class="linkish" id="doLogout">Выйти</button>`;
     if(u.admin){ $('openAdmin').onclick = openAdmin; }
-    $('doLogout').onclick = () => { if(users[session]&&users[session].admin) adminSignOut(); session=null; DB.set('session',null); renderAuth(); };
+    $('doLogout').onclick = () => { adminSignOut(); session=null; DB.set('session',null); renderAuth(); };
   } else {
     el.innerHTML = `<button class="linkish" id="openAuth">Вход</button>`;
     $('openAuth').onclick = openAuth;
@@ -630,7 +676,7 @@ function renderMatches(){
     const pavs = (m.players||[]).slice(0,10).map(id=>{const p=findP(id); return p?`<img class="pav" src="${p.avatar||''}" title="${esc(p.nick)}" onerror="this.outerHTML=avFallback('${esc(p.nick[0]).toUpperCase()}')" style="width:34px;height:34px;border-radius:50%;object-fit:cover">`:'';}).join('');
     const gameName = m.game==='cs'?'CS2':'Dota 2';
     return `<div class="match-card">
-      <div class="match-art ${m.game}">
+      <div class="match-art ${m.game}" style="${m.bg?`background-image:linear-gradient(0deg,rgba(0,0,0,.55),rgba(0,0,0,.15)),url('${esc(m.bg)}');background-size:cover;background-position:center`:``}">
         <span class="game-tag">${gameName}</span>
         ${m.shots&&m.shots.length?`<span class="shots-tag">📷 ${m.shots.length}</span>`:''}
         <div class="vs">${esc(m.score||'VS')}</div>
@@ -641,6 +687,7 @@ function renderMatches(){
         <div class="match-date">${fmtDate(m.date)}</div>
         <div class="match-players">${pavs}</div>
         ${m.link?`<a class="match-link" href="${esc(m.link)}" target="_blank">Открыть запись матча ↗</a>`:''}
+        ${m.video?`<a class="match-link" href="${esc(m.video)}" target="_blank">Смотреть видео ↗</a>`:''}
         ${m.shots&&m.shots.length?`<button class="match-link" style="background:none;border:none;cursor:pointer;display:block;padding:0" onclick="openLightbox('${m.id}',0)">Смотреть скрины (${m.shots.length})</button>`:''}
       </div>
       ${session&&users[session]&&users[session].admin?`<button class="match-del" onclick="delMatch('${m.id}')" title="Удалить">🗑</button>`:''}
@@ -803,9 +850,10 @@ function openAdmin(){
 }
 document.querySelectorAll('.adm-tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.adm-tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  ['admPlayers','admMatches','admSettings'].forEach(id=>$(id).style.display='none');
+  ['admPlayers','admMatches','admAnnouncements','admSettings'].forEach(id=>$(id).style.display='none');
   $('adm'+b.dataset.t[0].toUpperCase()+b.dataset.t.slice(1)).style.display='block';
   if(b.dataset.t==='matches') renderMatchPlayerChecks();
+  if(b.dataset.t==='announcements') { loadAnnouncements(); renderAdminAnnouncements(); }
 });
 $('gDota').onclick=e=>{gDotaOn=!gDotaOn;e.target.classList.toggle('on',gDotaOn);};
 $('gCs').onclick=e=>{gCsOn=!gCsOn;e.target.classList.toggle('on',gCsOn);};
@@ -900,10 +948,10 @@ function renderShotPreviews(){
 $('addMatch').onclick=()=>{
   const title=$('mTitle').value.trim();
   if(!title){ $('matchMsg').className='form-msg err'; $('matchMsg').textContent='Название нужно.'; return; }
-  matches.push({id:'m'+Date.now(), game:$('mGame').value, title, date:$('mDate').value, score:$('mScore').value.trim(), link:$('mLink').value.trim(), players:[...selPlayers], shots:[...shotBlobs]});
+  matches.push({id:'m'+Date.now(), game:$('mGame').value, title, date:$('mDate').value, score:$('mScore').value.trim(), link:$('mLink').value.trim(), bg:$('mBg').value.trim(), video:$('mVideo').value.trim(), players:[...selPlayers], shots:[...shotBlobs]});
   DB.set('matches',matches);
   $('matchMsg').className='form-msg ok'; $('matchMsg').textContent='✔ Матч добавлен';
-  $('mTitle').value=''; $('mScore').value=''; $('mLink').value=''; $('mShots').value='';
+  $('mTitle').value=''; $('mScore').value=''; $('mLink').value=''; $('mBg').value=''; $('mVideo').value=''; $('mShots').value='';
   selPlayers.clear(); shotBlobs=[]; renderShotPreviews(); renderMatchPlayerChecks(); renderAdminMatches(); renderMatches();
 };
 function renderAdminMatches(){
@@ -927,6 +975,32 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ document.querySel
 /* старт */
 renderAuth(); renderBoard(); renderMatches(); renderLobby(); drawWheel(); refreshCaptains();
 (async()=>{ await restoreAdminSession(); if(session==='хурма' && !cloudAccessToken){ session=null; DB.set('session',null); } renderAuth(); await initCloud(); })();
+
+/* ===== SCHOVELS: Supabase accounts + free match predictions ===== */
+const ADMIN_UID='a98196c5-f4dd-4fdf-9c83-439faf61855f';
+let sbUser=null, predictionProfile=null, announcements=[];
+const sbReq=async(path,opts={})=>{const h={'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+(cloudAccessToken||SUPABASE_ANON_KEY),'Content-Type':'application/json',...(opts.headers||{})};const r=await fetch(SUPABASE_URL+path,{...opts,headers:h});const t=await r.text();let j;try{j=t?JSON.parse(t):null}catch{j=t}if(!r.ok)throw new Error(j?.message||j?.msg||j?.error_description||('Supabase '+r.status));return j;};
+async function getCurrentSbUser(){if(!cloudAccessToken)return null;try{const u=await sbReq('/auth/v1/user');return u?.id?u:null}catch{return null}}
+async function getProfile(){if(!sbUser)return null;const rows=await sbReq('/rest/v1/player_profiles?id=eq.'+sbUser.id+'&select=*');return rows?.[0]||null}
+async function loadAnnouncements(){try{announcements=await sbReq('/rest/v1/match_announcements?select=*&status=eq.open&order=starts_at.asc');renderAnnouncements();}catch(e){$('announcementsGrid').innerHTML='<div class="empty">Не удалось загрузить анонсы. Проверь SQL-настройку Supabase.</div>';console.warn(e)}}
+function renderAnnouncements(){const acc=$('predictionAccount');if(sbUser&&predictionProfile){acc.innerHTML=`<b>${esc(predictionProfile.nickname)}</b> · Баланс: <b>${predictionProfile.balance} виртуальных очков</b> · Прогнозы: ${predictionProfile.correct_predictions||0} верных`;}else acc.textContent='Войди через аккаунт, чтобы участвовать в прогнозах.';
+ const grid=$('announcementsGrid');if(!announcements.length){grid.innerHTML='<div class="empty">Пока нет анонсов будущих матчей.</div>';return}
+ grid.innerHTML=announcements.map(a=>`<article class="pred-card"><div class="pred-cover" style="background-image:${a.background_url?`linear-gradient(0deg,rgba(0,0,0,.75),transparent),url('${esc(a.background_url)}')`:'linear-gradient(135deg,#21153e,#10101b)'}"><div><span class="pred-pill">${a.game==='cs'?'CS2':'Dota 2'}</span><h3>${esc(a.title)}</h3><div class="pred-meta">${esc(a.map_name||'Карта не указана')} · ${new Date(a.starts_at).toLocaleString('ru-RU')}</div></div></div><div class="pred-content"><div class="pred-teams"><div class="pred-team"><b>${esc(a.team_a)}</b><div class="pred-roster">${esc(a.players_a||'Состав не указан')}</div><button ${!sbUser?'disabled':''} onclick="submitFreePrediction('${a.id}','A')">Выбрать A</button></div><div class="pred-vs">VS</div><div class="pred-team"><b>${esc(a.team_b)}</b><div class="pred-roster">${esc(a.players_b||'Состав не указан')}</div><button ${!sbUser?'disabled':''} onclick="submitFreePrediction('${a.id}','B')">Выбрать B</button></div></div><div class="pred-meta"><span>Коэффициент награды: ${Number(a.reward_multiplier||1.1).toFixed(2)}×</span><span>Прогноз бесплатный · очки не списываются</span></div><div class="pred-actions"><button class="sm-btn" ${!sbUser?'disabled':''} onclick="claimMatchBonus('${a.id}')">Забрать +50 очков</button></div></div></article>`).join('');}
+async function refreshPredictionData(){sbUser=await getCurrentSbUser();predictionProfile=await getProfile();await loadAnnouncements();await loadPredictionLeaders();}
+async function claimMatchBonus(id){if(!sbUser){alert('Сначала войди в аккаунт.');return}try{const r=await sbReq('/rest/v1/rpc/claim_match_bonus',{method:'POST',body:JSON.stringify({p_match_id:id})});await refreshPredictionData();alert(r?.message||'Бонус обработан. Лимит: баланс не выше 300 очков, один раз на матч.')}catch(e){alert(e.message)}}
+async function submitFreePrediction(id,pick){if(!sbUser){alert('Сначала войди в аккаунт.');return}try{await sbReq('/rest/v1/rpc/submit_free_prediction',{method:'POST',body:JSON.stringify({p_match_id:id,p_pick:pick})});alert('Прогноз принят! Очки не списывались.');await refreshPredictionData()}catch(e){alert(e.message)}}
+window.claimMatchBonus=claimMatchBonus;window.submitFreePrediction=submitFreePrediction;
+async function loadPredictionLeaders(){try{const rows=await sbReq('/rest/v1/player_profiles?select=nickname,balance,correct_predictions&order=balance.desc&limit=20');$('predictionLeaders').innerHTML=rows.map((p,i)=>`<div class="pred-card" style="padding:14px;display:flex;justify-content:space-between"><b>#${i+1} ${esc(p.nickname)}</b><span>${p.balance} pts · ${p.correct_predictions||0} верных</span></div>`).join('')||'<div class="empty">Пока нет участников.</div>'}catch(e){$('predictionLeaders').innerHTML='<div class="empty">Таблица появится после настройки базы.</div>'}}
+async function renderAdminAnnouncements(){const el=$('adminAnnouncementsList');if(!el)return;try{const rows=await sbReq('/rest/v1/match_announcements?select=*&order=starts_at.desc');el.innerHTML=rows.map(a=>`<div class="pred-admin"><b>${esc(a.title)}</b> · ${esc(a.team_a)} vs ${esc(a.team_b)} · ${esc(a.status)}<div class="pred-actions">${a.status==='open'?`<button class="sm-btn" onclick="resolveAnnouncement('${a.id}','A')">Победа ${esc(a.team_a)}</button><button class="sm-btn" onclick="resolveAnnouncement('${a.id}','B')">Победа ${esc(a.team_b)}</button>`:''}</div></div>`).join('')||'Анонсов пока нет.'}catch(e){el.textContent=e.message}}
+$('createAnnouncement').onclick=async()=>{try{const body={title:$('aTitle').value.trim(),game:$('aGame').value,starts_at:new Date($('aDate').value).toISOString(),team_a:$('aTeamA').value.trim(),players_a:$('aPlayersA').value.trim(),team_b:$('aTeamB').value.trim(),players_b:$('aPlayersB').value.trim(),map_name:$('aMap').value.trim(),background_url:$('aBg').value.trim()||null,status:'open',reward_multiplier:1.1};if(!body.title||!body.team_a||!body.team_b||!$('aDate').value)throw new Error('Заполни название, дату и обе команды.');await sbReq('/rest/v1/match_announcements',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)});$('announcementMsg').textContent='Анонс опубликован';$('announcementMsg').className='form-msg ok';await loadAnnouncements();await renderAdminAnnouncements()}catch(e){$('announcementMsg').textContent=e.message;$('announcementMsg').className='form-msg err'}};
+async function resolveAnnouncement(id,winner){try{await sbReq('/rest/v1/rpc/resolve_match_announcement',{method:'POST',body:JSON.stringify({p_match_id:id,p_winner:winner})});await loadAnnouncements();await renderAdminAnnouncements();await refreshPredictionData();}catch(e){alert(e.message)}}window.resolveAnnouncement=resolveAnnouncement;
+// Supabase Auth for player registration and login; legacy ratings remain in site_state.
+const oldLoginHandler=$('doLogin').onclick;
+$('doLogin').onclick=async()=>{const email=$('liNick').value.trim(),pass=$('liPass').value;$('doLogin').disabled=true;try{await adminSignIn(email,pass);sbUser=await getCurrentSbUser();predictionProfile=await getProfile();if(!predictionProfile){const nick=prompt('Какой ник показывать на сайте?','Игрок');if(!nick)throw new Error('Нужен ник профиля.');await sbReq('/rest/v1/player_profiles',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:sbUser.id,nickname:nick,balance:0,correct_predictions:0})});predictionProfile=await getProfile();}if(sbUser.id===ADMIN_UID){session='хурма';users['хурма']={nick:'ХУРМА',admin:true};}else{session=predictionProfile.nickname.toLowerCase();users[session]={nick:predictionProfile.nickname,admin:false};}DB.set('session',session);$('authOverlay').classList.remove('open');renderAuth();await refreshPredictionData();}catch(e){$('loginMsg').className='form-msg err';$('loginMsg').textContent=e.message||'Ошибка входа.'}finally{$('doLogin').disabled=false}};
+$('doReg').onclick=async()=>{const nick=$('rgNick').value.trim(),email=$('rgEmail').value.trim(),pass=$('rgPass').value;if(nick.length<2||!email||pass.length<8){$('regMsg').className='form-msg err';$('regMsg').textContent='Укажи ник, email и пароль минимум 8 символов.';return}try{const r=await fetch(SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pass,data:{nickname:nick}})});const j=await r.json();if(!r.ok)throw new Error(j.msg||j.message||'Ошибка регистрации');if(j.access_token){cloudAccessToken=j.access_token;cloudRefreshToken=j.refresh_token;localStorage.setItem('sb_access_token',cloudAccessToken);localStorage.setItem('sb_refresh_token',cloudRefreshToken);sbUser=j.user;predictionProfile=await getProfile();session=nick.toLowerCase();users[session]={nick,admin:false};DB.set('session',session);$('authOverlay').classList.remove('open');renderAuth();await refreshPredictionData();}else{$('regMsg').className='form-msg ok';$('regMsg').textContent='Подтверди email по ссылке из письма, затем войди.'}}catch(e){$('regMsg').className='form-msg err';$('regMsg').textContent=e.message}};
+// Bootstrap profile and public prediction pages.
+(async()=>{try{await refreshPredictionData()}catch(e){console.warn('prediction init',e)}})();
+
 </script>
 </body>
 </html>
