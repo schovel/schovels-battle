@@ -443,7 +443,7 @@ footer p{margin-top:10px}
       <label>Ссылка на матч (dotabuff, HLTV, и т.п.)</label><input type="url" id="mLink" placeholder="https://...">
       <label>Кто играл</label>
       <div class="check-grid" id="mPlayers"></div>
-      <label>Фон матча (URL картинки карты)</label><input type="url" id="mBg" placeholder="https://...jpg">
+      <label>Фон матча — загрузить с компьютера</label><input type="file" id="mBgFile" accept="image/*" style="padding:9px"><div class="form-msg" id="mBgMsg">Можно выбрать JPG, PNG или WebP (до 8 МБ).</div><label>Или URL фоновой картинки</label><input type="url" id="mBg" placeholder="https://...jpg">
       <label>Видео матча (ссылка на YouTube/Streamable)</label><input type="url" id="mVideo" placeholder="https://...">
       <label>Скрины катки</label>
       <input type="file" id="mShots" accept="image/*" multiple style="padding:9px">
@@ -463,7 +463,7 @@ footer p{margin-top:10px}
         <label>Команда B</label><input id="aTeamB" placeholder="Team Nevdaha">
         <label>Игроки команды B (через запятую)</label><textarea id="aPlayersB" rows="2" placeholder="Player1, Player2, ..."></textarea>
         <label>Название карты / арены</label><input id="aMap" placeholder="Mirage / Ancient / Roshan pit">
-        <label>URL фонового изображения</label><input id="aBg" type="url" placeholder="https://...">
+        <label>Фон анонса — загрузить с компьютера</label><input id="aBgFile" type="file" accept="image/*" style="padding:9px"><div class="form-msg" id="aBgMsg">Можно выбрать JPG, PNG или WebP (до 8 МБ).</div><label>Или URL фоновой картинки</label><input id="aBg" type="url" placeholder="https://...">
         <button class="btn btn-orange btn-full" id="createAnnouncement">Опубликовать анонс</button>
         <div class="form-msg" id="announcementMsg"></div>
       </div>
@@ -945,14 +945,18 @@ $('mShots').onchange=e=>{
 function renderShotPreviews(){
   $('shotPreviews').innerHTML=shotBlobs.map((s,i)=>`<div class="sp"><img src="${s}"><button onclick="shotBlobs.splice(${i},1);renderShotPreviews()">✕</button></div>`).join('');
 }
-$('addMatch').onclick=()=>{
+$('addMatch').onclick=async()=>{
   const title=$('mTitle').value.trim();
   if(!title){ $('matchMsg').className='form-msg err'; $('matchMsg').textContent='Название нужно.'; return; }
-  matches.push({id:'m'+Date.now(), game:$('mGame').value, title, date:$('mDate').value, score:$('mScore').value.trim(), link:$('mLink').value.trim(), bg:$('mBg').value.trim(), video:$('mVideo').value.trim(), players:[...selPlayers], shots:[...shotBlobs]});
-  DB.set('matches',matches);
-  $('matchMsg').className='form-msg ok'; $('matchMsg').textContent='✔ Матч добавлен';
-  $('mTitle').value=''; $('mScore').value=''; $('mLink').value=''; $('mBg').value=''; $('mVideo').value=''; $('mShots').value='';
-  selPlayers.clear(); shotBlobs=[]; renderShotPreviews(); renderMatchPlayerChecks(); renderAdminMatches(); renderMatches();
+  const btn=$('addMatch');btn.disabled=true;$('matchMsg').className='form-msg';$('matchMsg').textContent='Загружаю фон…';
+  try{
+    const uploadedBg=await uploadMatchImage($('mBgFile').files[0]);
+    matches.push({id:'m'+Date.now(), game:$('mGame').value, title, date:$('mDate').value, score:$('mScore').value.trim(), link:$('mLink').value.trim(), bg:uploadedBg||$('mBg').value.trim(), video:$('mVideo').value.trim(), players:[...selPlayers], shots:[...shotBlobs]});
+    DB.set('matches',matches);
+    $('matchMsg').className='form-msg ok'; $('matchMsg').textContent='✔ Матч добавлен';
+    $('mTitle').value=''; $('mScore').value=''; $('mLink').value=''; $('mBg').value=''; $('mBgFile').value=''; $('mVideo').value=''; $('mShots').value='';
+    selPlayers.clear(); shotBlobs=[]; renderShotPreviews(); renderMatchPlayerChecks(); renderAdminMatches(); renderMatches();
+  }catch(e){$('matchMsg').className='form-msg err';$('matchMsg').textContent=e.message;}finally{btn.disabled=false;}
 };
 function renderAdminMatches(){
   $('adminMatchList').innerHTML = matches.length ? matches.map(m=>`
@@ -980,6 +984,7 @@ renderAuth(); renderBoard(); renderMatches(); renderLobby(); drawWheel(); refres
 const ADMIN_UID='a98196c5-f4dd-4fdf-9c83-439faf61855f';
 let sbUser=null, predictionProfile=null, announcements=[];
 const sbReq=async(path,opts={})=>{const h={'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+(cloudAccessToken||SUPABASE_ANON_KEY),'Content-Type':'application/json',...(opts.headers||{})};const r=await fetch(SUPABASE_URL+path,{...opts,headers:h});const t=await r.text();let j;try{j=t?JSON.parse(t):null}catch{j=t}if(!r.ok)throw new Error(j?.message||j?.msg||j?.error_description||('Supabase '+r.status));return j;};
+async function uploadMatchImage(file){if(!file)return null;if(!cloudAccessToken)throw new Error('Сначала войди в аккаунт администратора.');if(!file.type.startsWith('image/'))throw new Error('Выбери файл изображения.');if(file.size>8*1024*1024)throw new Error('Изображение должно быть не больше 8 МБ.');const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';const path='match-backgrounds/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;const r=await fetch(SUPABASE_URL+'/storage/v1/object/match-art/'+path,{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+cloudAccessToken,'Content-Type':file.type,'x-upsert':'false'},body:file});const t=await r.text();let j;try{j=t?JSON.parse(t):null}catch{j=t}if(!r.ok)throw new Error(j?.message||j?.error||'Не удалось загрузить изображение в Supabase Storage');return SUPABASE_URL+'/storage/v1/object/public/match-art/'+path;}
 async function getCurrentSbUser(){if(!cloudAccessToken)return null;try{const u=await sbReq('/auth/v1/user');return u?.id?u:null}catch{return null}}
 async function getProfile(){if(!sbUser)return null;const rows=await sbReq('/rest/v1/player_profiles?id=eq.'+sbUser.id+'&select=*');return rows?.[0]||null}
 async function loadAnnouncements(){try{announcements=await sbReq('/rest/v1/match_announcements?select=*&status=eq.open&order=starts_at.asc');renderAnnouncements();}catch(e){$('announcementsGrid').innerHTML='<div class="empty">Не удалось загрузить анонсы. Проверь SQL-настройку Supabase.</div>';console.warn(e)}}
@@ -992,7 +997,7 @@ async function submitFreePrediction(id,pick){if(!sbUser){alert('Сначала �
 window.claimMatchBonus=claimMatchBonus;window.submitFreePrediction=submitFreePrediction;
 async function loadPredictionLeaders(){try{const rows=await sbReq('/rest/v1/player_profiles?select=nickname,balance,correct_predictions&order=balance.desc&limit=20');$('predictionLeaders').innerHTML=rows.map((p,i)=>`<div class="pred-card" style="padding:14px;display:flex;justify-content:space-between"><b>#${i+1} ${esc(p.nickname)}</b><span>${p.balance} pts · ${p.correct_predictions||0} верных</span></div>`).join('')||'<div class="empty">Пока нет участников.</div>'}catch(e){$('predictionLeaders').innerHTML='<div class="empty">Таблица появится после настройки базы.</div>'}}
 async function renderAdminAnnouncements(){const el=$('adminAnnouncementsList');if(!el)return;try{const rows=await sbReq('/rest/v1/match_announcements?select=*&order=starts_at.desc');el.innerHTML=rows.map(a=>`<div class="pred-admin"><b>${esc(a.title)}</b> · ${esc(a.team_a)} vs ${esc(a.team_b)} · ${esc(a.status)}<div class="pred-actions">${a.status==='open'?`<button class="sm-btn" onclick="resolveAnnouncement('${a.id}','A')">Победа ${esc(a.team_a)}</button><button class="sm-btn" onclick="resolveAnnouncement('${a.id}','B')">Победа ${esc(a.team_b)}</button>`:''}</div></div>`).join('')||'Анонсов пока нет.'}catch(e){el.textContent=e.message}}
-$('createAnnouncement').onclick=async()=>{try{const body={title:$('aTitle').value.trim(),game:$('aGame').value,starts_at:new Date($('aDate').value).toISOString(),team_a:$('aTeamA').value.trim(),players_a:$('aPlayersA').value.trim(),team_b:$('aTeamB').value.trim(),players_b:$('aPlayersB').value.trim(),map_name:$('aMap').value.trim(),background_url:$('aBg').value.trim()||null,status:'open',reward_multiplier:1.1};if(!body.title||!body.team_a||!body.team_b||!$('aDate').value)throw new Error('Заполни название, дату и обе команды.');await sbReq('/rest/v1/match_announcements',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)});$('announcementMsg').textContent='Анонс опубликован';$('announcementMsg').className='form-msg ok';await loadAnnouncements();await renderAdminAnnouncements()}catch(e){$('announcementMsg').textContent=e.message;$('announcementMsg').className='form-msg err'}};
+$('createAnnouncement').onclick=async()=>{const btn=$('createAnnouncement');btn.disabled=true;try{const uploadedBg=await uploadMatchImage($('aBgFile').files[0]);const body={title:$('aTitle').value.trim(),game:$('aGame').value,starts_at:new Date($('aDate').value).toISOString(),team_a:$('aTeamA').value.trim(),players_a:$('aPlayersA').value.trim(),team_b:$('aTeamB').value.trim(),players_b:$('aPlayersB').value.trim(),map_name:$('aMap').value.trim(),background_url:uploadedBg||$('aBg').value.trim()||null,status:'open',reward_multiplier:1.1};if(!body.title||!body.team_a||!body.team_b||!$('aDate').value)throw new Error('Заполни название, дату и обе команды.');await sbReq('/rest/v1/match_announcements',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)});$('announcementMsg').textContent='Анонс опубликован';$('announcementMsg').className='form-msg ok';$('aBgFile').value='';$('aBg').value='';await loadAnnouncements();await renderAdminAnnouncements()}catch(e){$('announcementMsg').textContent=e.message;$('announcementMsg').className='form-msg err'}finally{btn.disabled=false}};
 async function resolveAnnouncement(id,winner){try{await sbReq('/rest/v1/rpc/resolve_match_announcement',{method:'POST',body:JSON.stringify({p_match_id:id,p_winner:winner})});await loadAnnouncements();await renderAdminAnnouncements();await refreshPredictionData();}catch(e){alert(e.message)}}window.resolveAnnouncement=resolveAnnouncement;
 // Supabase Auth for player registration and login; legacy ratings remain in site_state.
 const oldLoginHandler=$('doLogin').onclick;
